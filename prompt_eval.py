@@ -1,5 +1,6 @@
 """Credential-free replay evaluation for the notebook prompt strategies."""
 
+import argparse
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -50,6 +51,15 @@ def entity_set(result: dict) -> set[tuple[str, str]]:
     return {(row["label"], row["text"]) for row in result["entities"]}
 
 
+def unique_object(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def generate(
     provider: Callable[[str], str], task: str, prompt: str, attempts: int = 2
 ) -> tuple[dict, int]:
@@ -58,7 +68,9 @@ def generate(
     for index in range(attempts):
         raw = provider(prompt)
         try:
-            return validate(task, json.loads(raw)), index
+            return validate(
+                task, json.loads(raw, object_pairs_hook=unique_object)
+            ), index
         except ValueError as error:
             if index + 1 == attempts:
                 raise ValueError(f"Invalid output after {attempts} attempts") from error
@@ -163,5 +175,31 @@ def evaluate(fixture: Path = FIXTURE) -> dict:
     }
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+    report = evaluate(args.fixture)
+    raw = json.dumps(report, indent=2) + "\n"
+    print(raw, end="")
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        (args.output_dir / "report.json").write_text(raw, encoding="utf-8")
+        extraction = report["extraction"]
+        relevance = report["relevance"]
+        summary = [
+            "# Synthetic replay metrics",
+            "",
+            "| Strategy | Cases | Metric | Value |",
+            "| --- | ---: | --- | ---: |",
+            f"| {STRATEGIES['extraction']} | {extraction['cases']} | F1 | {extraction['f1']} |",
+            f"| {STRATEGIES['relevance']} | {relevance['cases']} | MAE | {relevance['mae']} |",
+            f"| {STRATEGIES['relevance']} | {relevance['cases']} | Spearman | {relevance['spearman']} |",
+            "",
+        ]
+        (args.output_dir / "report.md").write_text("\n".join(summary), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    print(json.dumps(evaluate(), indent=2))
+    main()

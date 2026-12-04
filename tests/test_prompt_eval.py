@@ -25,3 +25,15 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["extraction"]["fp"], 1)
         self.assertEqual(report["extraction"]["fn"], 1)
         self.assertEqual(report["relevance"]["mae"], 1)
+
+    def test_duplicate_json_key_is_invalid(self):
+        with self.assertRaises(ValueError):
+            generate(
+                lambda prompt: '{"score": 1, "score": 2}', "relevance", "example", 1
+            )
+
+    def test_spearman_handles_ties_and_constant_values(self):
+        from prompt_eval import spearman
+
+        self.assertAlmostEqual(spearman([1, 1, 3], [1, 2, 3]), 0.8660254037844386)
+        self.assertIsNone(spearman([3, 3], [1, 2]))
