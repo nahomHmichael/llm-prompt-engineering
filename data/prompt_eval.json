@@ -1,0 +1,20 @@
+[
+  {
+    "task": "extraction",
+    "input": {"text": "Seeking Python and SQL skills and two years of experience."},
+    "label": {"entities": [{"label":"SKILL","text":"Python"},{"label":"SKILL","text":"SQL"},{"label":"EXPERIENCE","text":"two years of experience"}]},
+    "responses": ["invalid response", "{\"entities\":[{\"label\":\"SKILL\",\"text\":\"Python\"},{\"label\":\"SKILL\",\"text\":\"SQL\"},{\"label\":\"SKILL\",\"text\":\"Scala\"}]}"]
+  },
+  {
+    "task": "relevance",
+    "input": {"topic":"Public transit","text":"City launches a new bus route."},
+    "label": {"score": 9},
+    "responses": ["{\"score\":8}"]
+  },
+  {
+    "task": "relevance",
+    "input": {"topic":"Public transit","text":"Bakery debuts new chocolate cake."},
+    "label": {"score": 0},
+    "responses": ["{\"score\":1}"]
+  }
+]
